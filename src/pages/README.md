@@ -18,7 +18,6 @@ pages/
   admin/
     AdminDashboard.tsx      /users (gestion actants, étudiants, cours)
     GlobalAdministration.tsx /administration (global_admin)
-    MotsClesPage.tsx        /mots-cles
     …Management.tsx
   people/
     IntervenantsPage.tsx    /intervenants

@@ -87,7 +87,7 @@ src/
     HomePage.tsx
     auth/               /login
     user-space/         /mon-espace, /mon-espace-4, /espace-etudiant, /liste-de-lecture
-    admin/              /users, /administration, /mots-cles
+    admin/              /users, /administration
     people/             /intervenants, /intervenant/:id, /personne/:id
     research/           /recherche
     corpus/             /corpus/... (listings par type)
@@ -151,7 +151,6 @@ Le module custom `CartoAffect` expose les endpoints via une page AJAX Omeka (`/s
 | `Analytics` | `AnalyticsViewHelper` | Statistiques (heatmaps, trends, coverage) |
 | `ActantAuth` | `AuthViewHelper` | Authentification JWT |
 | `ApiProxy` | `ApiProxyViewHelper` | Proxy write vers l'API Omeka S |
-| `MotsCles` | `MotsClesViewHelper` | Gestion des mots-clés |
 | `ResourcePicker` | `ResourcePickerViewHelper` | Sélection de ressources liées |
 | `GlobalAdmin` | `GlobalAdminViewHelper` | Catalogue global (`global_admin`) |
 

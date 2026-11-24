@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useCallback, useMemo } from 'react';
-import { UsersIcon, UserIcon, Logout, SettingsIcon, KeywordIcon, BookMarkIcon, SparklesIcon } from '@/components/ui/icons';
+import { UsersIcon, UserIcon, Logout, SettingsIcon, BookMarkIcon, SparklesIcon } from '@/components/ui/icons';
 import { User } from '@heroui/react';
 import {
   Dropdown,
@@ -117,13 +117,6 @@ export const ProfilDropdown = () => {
                 <Link to='/administration' className={`flex justify-start gap-2 hover:bg-c3 items-center w-full ${dropdownItemInnerPadding} rounded-lg transition-all ease-in-out duration-200 cursor-pointer`}>
                   <SettingsIcon size={16} />
                   <p className='text-base font-normal'>Administration</p>
-                </Link>
-              </DropdownItem>
-
-              <DropdownItem key='mots-cles' className={`${dropdownMenuItemClass} ${canAdmin ? '' : 'hidden'}`}>
-                <Link to='/mots-cles' className={`flex justify-start gap-2 hover:bg-c3 items-center w-full ${dropdownItemInnerPadding} rounded-lg transition-all ease-in-out duration-200 cursor-pointer`}>
-                  <KeywordIcon size={16} />
-                  <p className='text-base font-normal'>Mots-clés</p>
                 </Link>
               </DropdownItem>
 

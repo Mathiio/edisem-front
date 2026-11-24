@@ -53,7 +53,6 @@ import { StudentMySpace } from '@/pages/user-space/StudentMySpace';
 import { ActantMySpace } from '@/pages/user-space/ActantMySpace';
 import { PlaylistsPage } from '@/pages/user-space/PlaylistsPage';
 import { PlaylistDetailPage } from '@/pages/user-space/PlaylistDetailPage';
-import { MotsClesPage } from '@/pages/admin/MotsClesPage';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
 import GlobalAdministration from '@/pages/admin/GlobalAdministration';
 import { CorpusChatPage } from '@/pages/admin/CorpusChatPage';
@@ -61,7 +60,6 @@ import { CreateResourcePage } from '@/pages/generic/CreateResourcePage';
 
 const ProtectedUsersPage = withAuth(AdminDashboard, { requiredPermission: 'admin' });
 const ProtectedAdministration = withAuth(GlobalAdministration, { requiredOmekaRole: 'global_admin' });
-const ProtectedMotsCles = withAuth(MotsClesPage, { requiredPermission: 'admin' });
 const ProtectedCorpusChat = withAuth(CorpusChatPage, { requiredOmekaRole: 'global_admin' });
 const ProtectedPlaylistsPage = withAuth(PlaylistsPage, { requiredRole: 'actant' });
 const ProtectedPlaylistDetailPage = withAuth(PlaylistDetailPage, { requiredRole: 'actant' });
@@ -126,9 +124,6 @@ function App() {
             <Route path='/admin' element={<Navigate to='/users' replace />} />
             <Route path='/admin/*' element={<Navigate to='/users' replace />} />
             <Route path='/administration' Component={ProtectedAdministration} />
-
-            {/* Temporaire — gestion mots-clés */}
-            <Route path='/mots-cles' Component={ProtectedMotsCles} />
 
             {/* Chat IA — global_admin uniquement */}
             <Route path='/ia' Component={ProtectedCorpusChat} />
