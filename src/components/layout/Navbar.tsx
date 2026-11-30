@@ -25,7 +25,10 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onReady }) => {
-  const [hasScrolled, setHasScrolled] = useState(false);
+  /** Opacité du fond navbar (0 = transparent, 1 = opaque) — liée au scroll, pas un seuil binaire. */
+  const [navFill, setNavFill] = useState(0);
+  const [megaBackdropMounted, setMegaBackdropMounted] = useState(false);
+  const [megaBackdropOpacity, setMegaBackdropOpacity] = useState(0);
   const [seminarEditions, setSeminarEditions] = useState<{ to: string; label: string }[]>([]);
   const [colloqueEditions, setColloqueEditions] = useState<{ to: string; label: string }[]>([]);
   const [studyDayEditions, setStudyDayEditions] = useState<{ to: string; label: string }[]>([]);
@@ -106,9 +109,25 @@ export const Navbar: React.FC<NavbarProps> = ({ onReady }) => {
   }, [onReady]);
 
   useEffect(() => {
-    const handleScroll = () => setHasScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const range = 140;
+    let raf = 0;
+    const update = () => {
+      const y = window.scrollY;
+      const t = Math.min(1, Math.max(0, y / range));
+      // Courbe douce : progression plus naturelle qu’un linéaire brutal
+      const eased = t * t * (3 - 2 * t);
+      setNavFill(eased);
+    };
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   useEffect(() => {
@@ -129,6 +148,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onReady }) => {
 
   const megaMenuOpen = corpusMenu.isOpen || datavisMenu.isOpen;
   const { isDark, toggleThemeMode } = useThemeMode();
+  const navSurface = Math.max(navFill, megaMenuOpen ? 1 : 0);
+
+  useEffect(() => {
+    if (megaMenuOpen) {
+      setMegaBackdropMounted(true);
+      const id = requestAnimationFrame(() => setMegaBackdropOpacity(1));
+      return () => cancelAnimationFrame(id);
+    }
+    setMegaBackdropOpacity(0);
+    const t = window.setTimeout(() => setMegaBackdropMounted(false), 220);
+    return () => clearTimeout(t);
+  }, [megaMenuOpen]);
 
   const dismissMegaMenus = () => {
     corpusMenu.closeImmediately();
@@ -137,18 +168,21 @@ export const Navbar: React.FC<NavbarProps> = ({ onReady }) => {
 
   return (
     <>
-      {megaMenuOpen ? (
+      {megaBackdropMounted ? (
         <div
           className={MEGA_MENU_BACKDROP_CLASS}
+          style={{ opacity: megaBackdropOpacity }}
           aria-hidden
           onClick={dismissMegaMenus}
         />
       ) : null}
 
-      <nav
-        className={`sticky top-0 left-0 right-0 ${Z_NAV_CLASS} transition-all duration-300 relative ${
-          hasScrolled || megaMenuOpen ? 'bg-c1/95 backdrop-blur-sm shadow-lg' : 'bg-transparent'
-        }`}>
+      <nav className={`sticky top-0 left-0 right-0 ${Z_NAV_CLASS} relative`}>
+        <div
+          aria-hidden
+          className='pointer-events-none absolute inset-0 -z-10 bg-c1/95 backdrop-blur-sm shadow-lg'
+          style={{ opacity: navSurface }}
+        />
         <div className='max-w-screen-2xl mx-auto px-5 pt-4'>
           <div className='relative'>
             <div className='flex items-center justify-between pb-4'>

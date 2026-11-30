@@ -52,6 +52,8 @@ export const elementNarratifConfigSimplified: SimplifiedDetailConfig = {
             { key: 'voixAcousmatique', label: 'Voix et acousmatique (Chion)', property: 'ma:hasAudioDescription', allowMultipleInputs: false },
             { key: 'temporality', label: 'Temporalité / Régime temporel / Image-temps (Deleuze)', property: 'dcterms:temporal', allowMultipleInputs: false },
             { key: 'racontabilite', label: 'Racontabilité (Ryan)', property: 'storyline:hasTheme', allowMultipleInputs: false },
+            { key: 'figuresIaMetaphores', label: "Figures de l'IA et métaphores", property: 'schema:backstory', allowMultipleInputs: false },
+            { key: 'regimesEnonciation', label: "Régimes d'énonciation", property: 'schema:comment', allowMultipleInputs: false },
           ],
         },
       ],

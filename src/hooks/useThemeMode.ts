@@ -32,10 +32,23 @@ export const useThemeMode = (defaultThemeMode?: ThemeMode) => {
   }, [currentMode]);
 
   const setThemeMode = useCallback((themeMode: ThemeMode) => {
-    localStorage.setItem(Theme.key, themeMode);
-    document.documentElement.classList.remove(Theme.light, Theme.dark);
-    document.documentElement.classList.add(themeMode);
-    setCurrentMode(themeMode);
+    const apply = () => {
+      localStorage.setItem(Theme.key, themeMode);
+      document.documentElement.classList.remove(Theme.light, Theme.dark);
+      document.documentElement.classList.add(themeMode);
+      setCurrentMode(themeMode);
+    };
+
+    const doc = document as Document & {
+      startViewTransition?: (updateCallback: () => void) => { finished: Promise<void> };
+    };
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!reduceMotion && typeof doc.startViewTransition === 'function') {
+      doc.startViewTransition(apply);
+    } else {
+      apply();
+    }
   }, []);
 
   useEffect(() => {
