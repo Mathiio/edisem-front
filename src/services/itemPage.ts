@@ -5,7 +5,7 @@
  * que les champs réellement affichés.
  */
 
-import { omekaQueryAjaxUrl } from '@/utils/omekaApi';
+import { omekaQueryAjaxUrl, edisemAuthFetchInit } from '@/utils/omekaApi';
 
 export interface ItemPageMediaVideo {
   id: number;
@@ -191,7 +191,7 @@ async function fetchItemPageAction(action: 'getItemPage' | 'getChildItem', id: s
         id: String(id),
       });
 
-      const response = await fetch(omekaQueryAjaxUrl(Object.fromEntries(params)));
+      const response = await fetch(omekaQueryAjaxUrl(Object.fromEntries(params)), edisemAuthFetchInit());
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -228,6 +228,11 @@ export function invalidateItemPageCache(id: string | number): void {
   const key = String(id);
   itemPageCache.delete(`getItemPage:${key}`);
   itemPageCache.delete(`getChildItem:${key}`);
+}
+
+/** Vide tout le cache Item Page (connexion/déconnexion : la visibilité des items masqués change). */
+export function clearItemPageCache(): void {
+  itemPageCache.clear();
 }
 
 export interface ReorderItemMediaResult {

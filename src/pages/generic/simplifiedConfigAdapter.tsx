@@ -2688,8 +2688,12 @@ export const createHandleSave = (config: SimplifiedDetailConfig) => {
       // 4. Préparer l'item mis à jour
       const updatedItem = { ...itemData };
 
-      // Toute sauvegarde explicite publie l'item (brouillon ou item masqué).
-      updatedItem['o:is_public'] = true;
+      // Visibilité choisie dans la barre de sauvegarde ; à défaut, une sauvegarde explicite publie l'item.
+      if (typeof data.__isPublic === 'boolean') {
+        updatedItem['o:is_public'] = data.__isPublic;
+      } else if (!data.__isAutoSave) {
+        updatedItem['o:is_public'] = true;
+      }
 
       // Sauvegarder les champs système
       const systemFields = ['o:media', 'o:site', 'o:item_set', 'o:owner', 'o:primary_media'];
@@ -2765,7 +2769,7 @@ export const createHandleSave = (config: SimplifiedDetailConfig) => {
 
       // 5b. Autres champs
       for (const [key, value] of Object.entries(data)) {
-        if (ignoredKeys.has(key) || value === undefined || value === null) {
+        if (ignoredKeys.has(key) || key.startsWith('__') || value === undefined || value === null) {
           continue;
         }
 

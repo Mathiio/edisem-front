@@ -546,6 +546,13 @@ export function isParentLinkedOnlyResourceType(type: string | undefined): boolea
   return Boolean(config?.parentLinkedOnly);
 }
 
+/** Ressources « racine » dont la visibilité sur le site (o:is_public) peut être changée depuis Mon espace / Admin. */
+export function canToggleResourceVisibility(type: string | undefined): boolean {
+  if (!type || isParentLinkedOnlyResourceType(type)) return false;
+  const config = getResourceConfigByType(type);
+  return Boolean(config && !config.formOnly);
+}
+
 /** Filtre les ressources affichées dans Mon espace */
 export function filterMonEspaceResources<T extends { type: string }>(resources: T[]): T[] {
   return resources.filter((r) => !isParentLinkedOnlyResourceType(r.type));

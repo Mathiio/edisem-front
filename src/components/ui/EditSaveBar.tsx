@@ -7,7 +7,7 @@ import {
   modalFooterCancelButtonClass,
   modalFooterConfirmButtonClass,
 } from '@/theme/components/modal';
-import { CheckIcon, WarningIcon, ArrowIcon } from '@/components/ui/icons';
+import { CheckIcon, WarningIcon, ArrowIcon, EyeIcon, EyeSlashIcon } from '@/components/ui/icons';
 
 interface ResourceTreeChild {
   title: string;
@@ -32,7 +32,15 @@ interface EditSaveBarProps {
   lastSaved?: Date | null;
   saveLabel?: string;
   resourceTree?: ResourceTree;
+  /** Visibilité sur le site (o:is_public). Le sélecteur n'est affiché que si onVisibilityChange est fourni. */
+  isPublic?: boolean;
+  onVisibilityChange?: (isPublic: boolean) => void;
 }
+
+const visibilityOptions = [
+  { value: true, label: 'Public', Icon: EyeIcon },
+  { value: false, label: 'Masqué', Icon: EyeSlashIcon },
+] as const;
 
 /**
  * Barre de sauvegarde fixe en bas de l'écran (style WordPress)
@@ -49,6 +57,8 @@ export const EditSaveBar: React.FC<EditSaveBarProps> = ({
   lastSaved,
   saveLabel,
   resourceTree,
+  isPublic = true,
+  onVisibilityChange,
 }) => {
   const isCreateMode = mode === 'create';
   /** Déplié par défaut pour voir le résumé des liens dès l'ouverture */
@@ -139,8 +149,37 @@ export const EditSaveBar: React.FC<EditSaveBarProps> = ({
 
           {/* Main bar */}
           <div className='bg-c1 border-t border-c3'>
-            <div className='flex items-center justify-between gap-4 px-6 py-4'>
-              <div className='flex items-center gap-2 min-w-0'>
+            <div className='flex items-center gap-4 px-6 py-4 w-full'>
+              <div className='flex items-center shrink-0'>
+                {onVisibilityChange && (
+                  <div
+                    role='radiogroup'
+                    aria-label='Visibilité sur le site'
+                    title={isPublic ? 'Visible sur le site' : 'Masqué du site, visible seulement en mode édition'}
+                    className='flex items-center gap-1 p-1 rounded-xl border border-c3 bg-c2'>
+                    {visibilityOptions.map(({ value, label, Icon }) => {
+                      const active = isPublic === value;
+                      return (
+                        <button
+                          key={label}
+                          type='button'
+                          role='radio'
+                          aria-checked={active}
+                          disabled={isSubmitting}
+                          onClick={() => !active && onVisibilityChange(value)}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                            active ? 'bg-c3 text-c6' : 'text-c4 hover:text-c6 cursor-pointer'
+                          }`}>
+                          <Icon size={14} />
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div className='flex flex-1 items-center justify-center min-w-0'>
                 {isDirty && !isSubmitting && (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.9 }}
@@ -157,22 +196,25 @@ export const EditSaveBar: React.FC<EditSaveBarProps> = ({
                     <span className='text-sm'>Sauvegarde en cours...</span>
                   </motion.div>
                 )}
+              </div>
 
+              <div className='flex flex-row items-center gap-3 shrink-0'>
                 {lastSaved && !isDirty && !isSubmitting && (
-                  <div className='flex items-center gap-2 text-green-500'>
-                    <CheckIcon size={14} />
-                    <span className='text-sm'>
-                      Sauvegarde le{' '}
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className='flex items-center gap-2 text-green-500'>
+                    <CheckIcon size={14} className='shrink-0' />
+                    <span className='text-sm whitespace-nowrap'>
+                      Sauvegardé à{' '}
                       {lastSaved.toLocaleTimeString('fr-FR', {
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
                     </span>
-                  </div>
+                  </motion.div>
                 )}
-              </div>
 
-              <div className='flex flex-row gap-2 shrink-0'>
                 {isDraft ? (
                   <Button
                     variant='light'

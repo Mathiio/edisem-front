@@ -25,6 +25,9 @@ import {
 } from '@/theme/components/dropdown';
 import { Spinner as HeroSpinner } from '@heroui/react';
 import { useResourceOwner } from '@/hooks/useResourceOwner';
+import { useAuth } from '@/hooks/useAuth';
+import { fetchResourceIsPublic } from '@/services/resourceVisibility';
+import { HiddenResourceBadge } from '@/components/ui/HiddenResourceBadge';
 import { GenericDetailPageConfig, FetchResult, ViewOption } from './config';
 import { generateSmartRecommendations } from './helpers';
 import { getRessourceLabel } from '@/config/resourceConfig';
@@ -443,6 +446,27 @@ export const GenericViewPage: React.FC<GenericViewPageProps> = ({ config, itemId
   const resourceOwner = useResourceOwner(itemDetails);
   const resourceTypeLabel = config.resourceLabel || getRessourceLabel(config.resourceType || config.type || '') || null;
 
+  // ================================
+  // Visibilité (o:is_public)
+  // ================================
+  const { can, isLoading: authLoading } = useAuth();
+  const [isPublic, setIsPublic] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    setIsPublic(null);
+    if (!id) return;
+    let cancelled = false;
+    fetchResourceIsPublic(id).then((value) => {
+      if (!cancelled) setIsPublic(value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const isHidden = isPublic === false;
+  const canSeeHidden = can('create');
+
   const handleExportPdf = useCallback(async () => {
     if (!itemDetails || !config.pdfExport) return;
     await exportRecitToPdf({
@@ -556,18 +580,30 @@ export const GenericViewPage: React.FC<GenericViewPageProps> = ({ config, itemId
       : { opacity: 1, x: 0, transition: { duration: 0.4, ease: 'easeOut' } },
   };
 
+  if (isHidden && !authLoading && !canSeeHidden) {
+    return (
+      <Layouts className='grid grid-cols-10 col-span-10 gap-6 overflow-visible z-0 items-start'>
+        <div className='col-span-10 flex flex-col items-center justify-center gap-2 py-20 text-center'>
+          <h1 className='text-2xl font-medium text-c6'>Contenu indisponible</h1>
+          <p className='text-c5'>Ce contenu n&apos;est pas accessible pour le moment.</p>
+        </div>
+      </Layouts>
+    );
+  }
+
   // ================================
   // Main render (view mode — les skeletons gèrent l'état loading en interne)
   // ================================
   return (
     <Layouts className='grid grid-cols-10 col-span-10 gap-6 overflow-visible z-0 items-start'>
       {/* Breadcrumbs */}
-      <div className='col-span-10 w-full'>
+      <div className='col-span-10 w-full flex items-center gap-3'>
         <DynamicBreadcrumbs
           className='w-full'
           itemTitle={itemDetails?.titre || itemDetails?.title || itemDetails?.['o:title'] || itemDetails?.name}
           underline='hover'
         />
+        {isHidden && <HiddenResourceBadge className='shrink-0' />}
       </div>
 
       {shouldShowRightColumn ? (

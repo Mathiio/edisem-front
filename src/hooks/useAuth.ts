@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { hasPermission, type Permission } from '@/config/permissions';
 import { getCurrentOmekaUserId, syncOmekaUserIdStorage } from '@/lib/currentOmekaUser';
+import { clearItemsCache } from '@/services/Items';
+import { clearItemPageCache } from '@/services/itemPage';
 
 export interface UserData {
   id: number;
@@ -51,6 +53,8 @@ export const useAuth = () => {
     localStorage.removeItem('userType');
     localStorage.removeItem('omekaUserId');
     localStorage.removeItem('token');
+    clearItemsCache();
+    clearItemPageCache();
   }, []);
 
   const logout = useCallback(() => {
@@ -131,6 +135,8 @@ export const useAuth = () => {
     localStorage.setItem('userId', String(user.id));
     localStorage.setItem('userType', user.type || '');
     localStorage.setItem('token', token);
+    clearItemsCache();
+    clearItemPageCache();
 
     syncOmekaUserIdStorage();
 

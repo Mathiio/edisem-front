@@ -59,7 +59,7 @@ async function fetchAllQuestionsGuide(): Promise<QuestionGuideItem[]> {
   while (true) {
     const res = await fetch(
       omekaApiUrl(
-        `${OMEKA_API_BASE}items?resource_template_id=${QUESTIONS_GUIDE_TEMPLATE_ID}&per_page=100&page=${page}`,
+        `${OMEKA_API_BASE}items?resource_template_id=${QUESTIONS_GUIDE_TEMPLATE_ID}&is_public=1&per_page=100&page=${page}`,
       ),
     );
     if (!res.ok) break;

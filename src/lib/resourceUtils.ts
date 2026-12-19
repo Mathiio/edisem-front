@@ -267,6 +267,8 @@ function normalizeOmekaDerivativeThumbnailUrl(url: string): string {
 export function resolveOmekaThumbnail(url: string | null | undefined): string | null {
   const resolved = resolveOmekaPublicUrl(url);
   if (!resolved || isOmekaPlaceholderThumbnail(resolved)) return null;
+  // Média sans fichier image (vidéo, lien…) : l'original n'a pas d'extension et renvoie 404
+  if (/\/files\/original\/[^/]+\.$/.test(resolved)) return null;
   return normalizeOmekaDerivativeThumbnailUrl(resolved);
 }
 

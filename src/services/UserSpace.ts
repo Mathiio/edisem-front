@@ -193,6 +193,8 @@ export interface StudentResourceCard {
   /** Date métier (dcterms:issued, dcterms:date, etc.) */
   date?: string | null;
   created?: string;
+  /** Visibilité sur le site (o:is_public) — absent si l'API ne l'a pas renvoyée */
+  isPublic?: boolean;
 }
 
 export interface AllStudentResources {
@@ -308,6 +310,7 @@ function mapOmekaItemToStudentCard(item: Record<string, any>): StudentResourceCa
     actants: extractActantsFromOmekaItem(item),
     date: extractDateFromOmekaItem(item),
     created: item['o:modified']?.['@value'] || item['o:created']?.['@value'],
+    isPublic: typeof item['o:is_public'] === 'boolean' ? item['o:is_public'] : undefined,
   };
 }
 

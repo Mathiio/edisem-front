@@ -12,9 +12,11 @@ import { PageBanner } from '@/components/ui/PageBanner';
 import { SearchIcon, SettingsIcon } from '@/components/ui/icons';
 import {
   GLOBAL_ADMIN_TEMPLATE_OPTIONS,
+  canToggleResourceVisibility,
   getGlobalAdminEditUrl,
   getResourceUrl,
 } from '@/config/resourceConfig';
+import { useResourceVisibilityToggle } from '@/hooks/useResourceVisibilityToggle';
 import {
   fetchGlobalAdminCatalog,
   fetchGlobalAdminOwners,
@@ -212,6 +214,30 @@ export const GlobalAdministration: React.FC = () => {
     [navigate],
   );
 
+  const displayedForVisibility = useMemo(
+    () => [...paginatedRecent, ...paginatedCatalog],
+    [paginatedRecent, paginatedCatalog],
+  );
+
+  const applyVisibilityPatch = useCallback((visibility: Record<string, boolean>) => {
+    const patch = (list: AdminResourceCard[]) =>
+      list.map((r) => (visibility[String(r.id)] !== undefined ? { ...r, isPublic: visibility[String(r.id)] } : r));
+    setRecentResources(patch);
+    setCatalogResources(patch);
+  }, []);
+
+  const findResourceForVisibility = useCallback(
+    (id: string) =>
+      recentResources.find((r) => String(r.id) === id) ?? catalogResources.find((r) => String(r.id) === id),
+    [recentResources, catalogResources],
+  );
+
+  const { handleToggleVisibility, togglingVisibilityIds } = useResourceVisibilityToggle(
+    displayedForVisibility,
+    applyVisibilityPatch,
+    findResourceForVisibility,
+  );
+
   const handleDeleteClick = useCallback(
     (id: string) => {
       const item =
@@ -258,6 +284,12 @@ export const GlobalAdministration: React.FC = () => {
       onEdit={handleEdit}
       onView={handleView}
       onDelete={handleDeleteClick}
+      {...(canToggleResourceVisibility(item.type)
+        ? {
+            onToggleVisibility: handleToggleVisibility,
+            isTogglingVisibility: togglingVisibilityIds.has(String(item.id)),
+          }
+        : {})}
     />
   );
 

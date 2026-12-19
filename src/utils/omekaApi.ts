@@ -52,6 +52,18 @@ export function omekaQueryAjaxUrl(
   return qs ? `${getEdisemAjaxBase()}?${qs}` : getEdisemAjaxBase();
 }
 
+/**
+ * Options fetch pour les helpers ajax edisem : cookie HttpOnly + Bearer en secours.
+ * Permet au backend d'inclure les items masqués (o:is_public = false) pour les éditeurs connectés.
+ */
+export function edisemAuthFetchInit(): RequestInit {
+  const token = localStorage.getItem('token');
+  return {
+    credentials: 'include',
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  };
+}
+
 export function edisemHelperAjaxUrl(
   helper: string,
   params: Record<string, string | number | boolean | undefined> = {},

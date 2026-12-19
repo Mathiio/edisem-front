@@ -36,8 +36,9 @@ import {
 } from '@/services/ConferenceEdition';
 import { ResourcePicker } from '@/components/features/forms/modals/ResourcePicker';
 import { RelatedResourcePicker } from '@/components/features/forms/modals/RelatedResourcePicker';
-import { getTemplatePropertiesMap } from '@/services/Items';
-import { getEditExitPath, getResourceEditUrl, getGlobalAdminEditUrl, getResourceConfigByTemplateId, getRessourceLabel, TEMPLATE_ID_TO_TYPE, resolveResourceTypeFromOmekaItem, OMEKA_PROPERTY_IDS } from '@/config/resourceConfig';
+import { getTemplatePropertiesMap, clearItemsCache } from '@/services/Items';
+import { fetchResourceIsPublic } from '@/services/resourceVisibility';
+import { getEditExitPath, getResourceEditUrl, getGlobalAdminEditUrl, getResourceConfigByTemplateId, getRessourceLabel, TEMPLATE_ID_TO_TYPE, resolveResourceTypeFromOmekaItem, OMEKA_PROPERTY_IDS, canToggleResourceVisibility } from '@/config/resourceConfig';
 import {
   buildConferenceTypeOmekaValue,
   CONFERENCE_TEMPLATE_ID,
@@ -482,7 +483,27 @@ export const GenericEditPage: React.FC<GenericEditPageProps> = ({
   const hasNewOrRemovedMedia =
     removedOmekaMediaIds.length > 0 || mediaGalleryItems.some((item) => !item.isExisting);
   const hasMediaChanges = mediaOrderChanged || hasNewOrRemovedMedia;
-  const isFormDirty = isDirty || hasMediaChanges;
+
+  // Visibilité sur le site (o:is_public) — un brouillon est publié en "Public" par défaut
+  const [isPublic, setIsPublic] = useState(true);
+  const [savedIsPublic, setSavedIsPublic] = useState(true);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  const canChooseVisibility = mode === 'edit' && Boolean(id) && canToggleResourceVisibility(config.type);
+
+  useEffect(() => {
+    if (mode !== 'edit' || isDraft || !id) return;
+    let cancelled = false;
+    fetchResourceIsPublic(id).then((value) => {
+      if (cancelled || value === null) return;
+      setIsPublic(value);
+      setSavedIsPublic(value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, mode, isDraft]);
+
+  const isFormDirty = isDirty || hasMediaChanges || isPublic !== savedIsPublic;
 
   useEffect(() => {
     if (prevIsDirtyRef.current !== isFormDirty) {
@@ -1091,7 +1112,9 @@ export const GenericEditPage: React.FC<GenericEditPageProps> = ({
     const updatedItem = { ...rawItem };
     const vocabPropertyIds = config.vocabPropertyIds ?? {};
 
-    if (data.__publishDraft || !data.__isAutoSave) {
+    if (typeof data.__isPublic === 'boolean') {
+      updatedItem['o:is_public'] = data.__isPublic;
+    } else if (data.__publishDraft || !data.__isAutoSave) {
       updatedItem['o:is_public'] = true;
     }
 
@@ -1749,6 +1772,9 @@ export const GenericEditPage: React.FC<GenericEditPageProps> = ({
 
       if (isAutoSave) changedData.__isAutoSave = true;
       if (isDraft && !isAutoSave) changedData.__publishDraft = true;
+      // Une sauvegarde automatique ne doit pas publier un brouillon
+      const sendsVisibility = canChooseVisibility && !(isDraft && isAutoSave);
+      if (sendsVisibility) changedData.__isPublic = isPublic;
 
       if (mode === 'create') {
         const created = await createInOmekaS(changedData);
@@ -1783,6 +1809,11 @@ export const GenericEditPage: React.FC<GenericEditPageProps> = ({
           const savedTitle = changedData.title || result?.['o:title'] || result?.['dcterms:title']?.[0]?.['@value'];
           onSaveComplete?.(result['o:id'], savedTitle);
         }
+      }
+
+      if (sendsVisibility && isPublic !== savedIsPublic) {
+        setSavedIsPublic(isPublic);
+        clearItemsCache();
       }
 
       if (isAutoSave) {
@@ -1848,6 +1879,9 @@ export const GenericEditPage: React.FC<GenericEditPageProps> = ({
         reset(formData);
       }
       onDirtyChange?.(false);
+      if (!isAutoSave && mode !== 'create') {
+        setLastSavedAt(new Date());
+      }
     } catch (error) {
       console.error('Error saving:', error);
       addToast({
@@ -2384,7 +2418,11 @@ export const GenericEditPage: React.FC<GenericEditPageProps> = ({
       <Layouts className='grid grid-cols-10 col-span-10 gap-6 overflow-visible z-0'>
         {/* Edit Mode Banner */}
         <div className='col-span-10 overflow-visible'>
-          <EditModeBanner mode={mode === 'create' ? 'create' : 'edit'} resourceType={config.type || 'Ressource'} labelOverride={config.resourceLabel} />
+          <EditModeBanner
+            mode={mode === 'create' ? 'create' : 'edit'}
+            resourceType={config.type || 'Ressource'}
+            labelOverride={config.resourceLabel}
+          />
         </div>
 
         {/* Left column */}
@@ -3005,6 +3043,9 @@ export const GenericEditPage: React.FC<GenericEditPageProps> = ({
         isDraft={isDraft}
         saveLabel={saveLabel}
         resourceTree={resourceTree ?? autoResourceTree}
+        isPublic={isPublic}
+        onVisibilityChange={canChooseVisibility ? setIsPublic : undefined}
+        lastSaved={lastSavedAt}
       />
     </>
   );

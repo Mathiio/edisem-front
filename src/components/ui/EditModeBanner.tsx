@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { getResourceDisplayTheme } from '@/config/resourceConfig';
-
 interface EditModeBannerProps {
   mode: 'create' | 'edit';
   resourceType: string;

@@ -33,7 +33,8 @@ import {
   patchRecentUserResourcesFromOmeka,
   type StudentResourceCard,
 } from '@/services/UserSpace';
-import { filterMonEspaceResources, getResourceEditUrl, getRessourceLabel } from '@/config/resourceConfig';
+import { filterMonEspaceResources, getResourceEditUrl, getRessourceLabel, canToggleResourceVisibility } from '@/config/resourceConfig';
+import { useResourceVisibilityToggle } from '@/hooks/useResourceVisibilityToggle';
 import { experimentationConfigSimplified } from '@/pages/generic/config/experimentationConfig';
 import { toolConfigSimplified } from '@/pages/generic/config/toolConfig';
 import { conferenceConfigSimplified } from '@/pages/generic/config/conferenceConfig';
@@ -309,6 +310,30 @@ export const ActantMySpace: React.FC = () => {
     return tableResources.slice(start, start + PAGE_SIZE);
   }, [tableResources, page]);
 
+  const displayedForVisibility = useMemo(
+    () => [...recentResources, ...paginatedResources],
+    [recentResources, paginatedResources],
+  );
+
+  const applyVisibilityPatch = useCallback((visibility: Record<string, boolean>) => {
+    const patch = (list: StudentResourceCard[]) =>
+      list.map((r) => (visibility[String(r.id)] !== undefined ? { ...r, isPublic: visibility[String(r.id)] } : r));
+    setAllResources(patch);
+    setRecentResources(patch);
+  }, []);
+
+  const findResourceForVisibility = useCallback(
+    (id: string) =>
+      allResources.find((r) => String(r.id) === id) ?? recentResources.find((r) => String(r.id) === id),
+    [allResources, recentResources],
+  );
+
+  const { handleToggleVisibility, togglingVisibilityIds } = useResourceVisibilityToggle(
+    displayedForVisibility,
+    applyVisibilityPatch,
+    findResourceForVisibility,
+  );
+
   const handleCreateResource = useCallback((route: string) => navigate(route), [navigate]);
 
   const handleEdit = useCallback(
@@ -418,6 +443,12 @@ export const ActantMySpace: React.FC = () => {
                 item={item}
                 onEdit={handleEdit}
                 onDelete={handleDeleteClick}
+                {...(canToggleResourceVisibility(item.type)
+                  ? {
+                      onToggleVisibility: handleToggleVisibility,
+                      isTogglingVisibility: togglingVisibilityIds.has(String(item.id)),
+                    }
+                  : {})}
               />
             ))}
           </div>
@@ -497,6 +528,12 @@ export const ActantMySpace: React.FC = () => {
                 item={item}
                 onEdit={handleEdit}
                 onDelete={handleDeleteClick}
+                {...(canToggleResourceVisibility(item.type)
+                  ? {
+                      onToggleVisibility: handleToggleVisibility,
+                      isTogglingVisibility: togglingVisibilityIds.has(String(item.id)),
+                    }
+                  : {})}
               />
             ))}
           </div>

@@ -1,4 +1,4 @@
-import { omekaApiUrl, OMEKA_API_BASE, omekaQueryAjaxUrl, parseLooseJsonText } from '@/utils/omekaApi';
+import { omekaApiUrl, OMEKA_API_BASE, omekaQueryAjaxUrl, parseLooseJsonText, edisemAuthFetchInit } from '@/utils/omekaApi';
 
 const queryAction = (action: string, extra: Record<string, string | number | undefined> = {}) =>
   omekaQueryAjaxUrl({ helper: 'Query', action, json: '1', ...extra });
@@ -34,6 +34,7 @@ const CACHE_KEYS = [
   'recitsTechnoIndustriels',
   'recitsScientifiques',
   'recitsMediatiques',
+  'recitsCitoyens',
 ];
 
 const CACHE_TIMESTAMP_KEY = 'edisem_cache_timestamp';
@@ -47,6 +48,15 @@ function ensureCacheSchema(): void {
     CACHE_KEYS.forEach((key) => sessionStorage.removeItem(key));
     sessionStorage.removeItem(CACHE_TIMESTAMP_KEY);
     sessionStorage.setItem(CACHE_SCHEMA_KEY, CACHE_SCHEMA_VERSION);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Vide les listes en cache (connexion/déconnexion : les items masqués apparaissent ou disparaissent). */
+export function clearItemsCache(): void {
+  try {
+    CACHE_KEYS.forEach((key) => sessionStorage.removeItem(key));
   } catch {
     /* ignore */
   }
@@ -95,7 +105,7 @@ export const getDataByClass = async (resourceClassId: number): Promise<Data[]> =
   while (morePages) {
     try {
       const response = await fetch(
-        omekaApiUrl(`${OMEKA_API_BASE}items?resource_template_id=${resourceClassId}&page=${page}&per_page=${perPage}`),
+        omekaApiUrl(`${OMEKA_API_BASE}items?resource_template_id=${resourceClassId}&is_public=1&page=${page}&per_page=${perPage}`),
       );
       if (!response.ok) {
         throw new Error('Network response was not ok');
@@ -191,7 +201,7 @@ export async function getDataByUrl(url: string): Promise<any> {
     let response;
     if (isAjaxCall) {
       // For AJAX calls, use GET with parameters in URL (the API expects this format)
-      response = await fetch(url);
+      response = await fetch(url, edisemAuthFetchInit());
     } else {
       // Regular GET request
       response = await fetch(url);
@@ -524,8 +534,13 @@ async function enrichRecitCardsCreators(cards: any[]): Promise<any[]> {
 
 export async function getRecitsCitoyensCards() {
   try {
+    checkAndClearDailyCache();
+    const cached = sessionStorage.getItem('recitsCitoyens');
+    if (cached) return JSON.parse(cached);
     const data = await getDataByUrl(queryAction('getRecitsCitoyensCards'));
-    return enrichRecitCardsCreators(data);
+    const enriched = await enrichRecitCardsCreators(data);
+    try { sessionStorage.setItem('recitsCitoyens', JSON.stringify(enriched)); } catch { /* quota */ }
+    return enriched;
   } catch (error) {
     console.error('Error fetching recits citoyens cards:', error);
     return [];
@@ -544,8 +559,13 @@ export async function getOutilsCards() {
 
 export async function getRecitsMediatiquesCards() {
   try {
+    checkAndClearDailyCache();
+    const cached = sessionStorage.getItem('recitsMediatiques');
+    if (cached) return JSON.parse(cached);
     const data = await getDataByUrl(queryAction('getRecitsMediatiquesCards'));
-    return enrichRecitCardsCreators(data);
+    const enriched = await enrichRecitCardsCreators(data);
+    try { sessionStorage.setItem('recitsMediatiques', JSON.stringify(enriched)); } catch { /* quota */ }
+    return enriched;
   } catch (error) {
     console.error('Error fetching recits mediatiques cards:', error);
     return [];
@@ -554,8 +574,13 @@ export async function getRecitsMediatiquesCards() {
 
 export async function getRecitsScientifiquesCards() {
   try {
+    checkAndClearDailyCache();
+    const cached = sessionStorage.getItem('recitsScientifiques');
+    if (cached) return JSON.parse(cached);
     const data = await getDataByUrl(queryAction('getRecitsScientifiquesCards'));
-    return enrichRecitCardsCreators(data);
+    const enriched = await enrichRecitCardsCreators(data);
+    try { sessionStorage.setItem('recitsScientifiques', JSON.stringify(enriched)); } catch { /* quota */ }
+    return enriched;
   } catch (error) {
     console.error('Error fetching recits scientifiques cards:', error);
     return [];
@@ -564,8 +589,13 @@ export async function getRecitsScientifiquesCards() {
 
 export async function getRecitsTechnoCards() {
   try {
+    checkAndClearDailyCache();
+    const cached = sessionStorage.getItem('recitsTechnoIndustriels');
+    if (cached) return JSON.parse(cached);
     const data = await getDataByUrl(queryAction('getRecitsTechnoCards'));
-    return enrichRecitCardsCreators(data);
+    const enriched = await enrichRecitCardsCreators(data);
+    try { sessionStorage.setItem('recitsTechnoIndustriels', JSON.stringify(enriched)); } catch { /* quota */ }
+    return enriched;
   } catch (error) {
     console.error('Error fetching recits techno cards:', error);
     return [];
@@ -574,8 +604,13 @@ export async function getRecitsTechnoCards() {
 
 export async function getRecitsArtistiquesCards() {
   try {
+    checkAndClearDailyCache();
+    const cached = sessionStorage.getItem('recitsArtistiques');
+    if (cached) return JSON.parse(cached);
     const data = await getDataByUrl(queryAction('getRecitsArtistiquesCards'));
-    return enrichRecitCardsCreators(data);
+    const enriched = await enrichRecitCardsCreators(data);
+    try { sessionStorage.setItem('recitsArtistiques', JSON.stringify(enriched)); } catch { /* quota */ }
+    return enriched;
   } catch (error) {
     console.error('Error fetching recits artistiques cards:', error);
     return [];

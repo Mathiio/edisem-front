@@ -6,7 +6,6 @@ import { getResourceAuthors, getResourceSubtitle, getResourceThumbnail, navigate
 import { getRessourceLabel, getResourceIcon } from '@/config/resourceConfig';
 import { usePlaylist } from '@/hooks/usePlaylist';
 import { PlaylistPickerButton } from './PlaylistPickerButton';
-
 export interface ResourceCardProps {
   title?: string;
   thumbnailUrl?: string;
@@ -94,6 +93,8 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
 
   const hasAuthors = finalAuthors.length > 0;
 
+  if (item?.isPublic === false || item?.['o:is_public'] === false) return null;
+
   return (
     <div
       onClick={handleClick}
@@ -111,7 +112,6 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
              <ThumbnailIcon className="text-c4/20" size={40} />
           )}
         </div>
-
         {/* Content */}
         <div className='flex flex-col gap-2 w-full'>
           {/* Title & Optional Date */}

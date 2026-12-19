@@ -174,7 +174,7 @@ async function fetchAllByTemplate(templateId: number): Promise<RecitNode[]> {
 
   while (true) {
     const res = await fetch(
-      omekaApiUrl(`${OMEKA_API_BASE}items?resource_template_id[]=${templateId}&per_page=100&page=${page}`),
+      omekaApiUrl(`${OMEKA_API_BASE}items?resource_template_id[]=${templateId}&is_public=1&per_page=100&page=${page}`),
     );
     if (!res.ok) break;
     const items: any[] = await res.json();
