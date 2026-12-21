@@ -1879,7 +1879,7 @@ export const GenericEditPage: React.FC<GenericEditPageProps> = ({
         reset(formData);
       }
       onDirtyChange?.(false);
-      if (!isAutoSave && mode !== 'create') {
+      if (!isAutoSave) {
         setLastSavedAt(new Date());
       }
     } catch (error) {
