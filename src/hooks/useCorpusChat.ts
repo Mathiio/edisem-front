@@ -10,6 +10,7 @@ import {
   type ChatMessage,
   type ChatContextType,
   type QuotaInfo,
+  type VizType,
   sendChatMessage,
   listConversations,
   getConversation,
@@ -283,6 +284,7 @@ export function useCorpusChat() {
       message: string;
       contextType?: ChatContextType;
       contextItemId?: number | null;
+      vizType?: VizType | null;
     }) => {
       const now = new Date().toISOString();
 
@@ -303,6 +305,7 @@ export function useCorpusChat() {
           message: params.message,
           contextType: params.contextType ?? 'general',
           contextItemId: params.contextItemId ?? null,
+          vizType: params.vizType ?? null,
         });
 
         if (!mountedRef.current) return;
@@ -320,6 +323,12 @@ export function useCorpusChat() {
           tokensOutput: res.tokens?.output ?? 0,
           model: res.model ?? 'claude-haiku-5-5',
           modelLabel: res.modelLabel,
+          viz: res.viz,
+          // Serveur pas encore à jour : `viz` absent alors qu'une visualisation était demandée.
+          vizNotice:
+            params.vizType && res.viz === undefined
+              ? 'Le serveur ne prend pas encore en charge les visualisations.'
+              : res.vizNotice,
           createdAt: new Date().toISOString(),
         };
 

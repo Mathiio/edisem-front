@@ -7,6 +7,7 @@
  * - Lecture seule : aucun endpoint ne modifie les données Omeka.
  */
 
+import type { RecitType } from '@/pages/visualisation/hooks/useRecitsData';
 import { edisemHelperAjaxUrl, parseLooseJsonText } from '@/utils/omekaApi';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -25,6 +26,81 @@ export interface QuotaInfo {
   tokensLeft: number;
 }
 
+export type VizType = 'bars' | 'timeline' | 'matrix' | 'sankey' | 'bipartite';
+
+export type VizDimension =
+  | 'type'
+  | 'figures'
+  | 'enjeux'
+  | 'cadrages'
+  | 'promesses'
+  | 'risques'
+  | 'affects'
+  | 'keywords';
+
+/** Valeur d'une dimension ; `count` = nombre de récits distincts qui la portent. */
+export interface VizItem {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface VizFilters {
+  types: RecitType[];
+  yearMin: number | null;
+  yearMax: number | null;
+  values: { dimension: VizDimension; value: string; label: string }[];
+}
+
+export interface VizBarsData {
+  items: VizItem[];
+}
+
+export interface VizTimelineData {
+  layers: VizItem[];
+  /** `counts` et `totals` suivent l'ordre de `layers` */
+  rows: { year: number; counts: number[]; totals: number[] }[];
+}
+
+export interface VizCrossedData {
+  rows: VizItem[];
+  cols: VizItem[];
+  cells: { row: string; col: string; count: number }[];
+}
+
+export interface VizBipartiteData {
+  recits: { id: number; title: string; type: RecitType; url: string; values: string[] }[];
+  values: VizItem[];
+}
+
+/** Visualisation d'une réponse : configurée par l'IA, chiffres calculés par CorpusVizBuilder (PHP). */
+export type ChatViz = {
+  version: 1;
+  title: string;
+  spec: {
+    dimensions: VizDimension[];
+    filters: VizFilters;
+    focus: string[];
+    unknownValues: string[];
+    limit: number;
+  };
+  meta: {
+    recitCount: number;
+    /** Récits dont la dimension n'est pas renseignée */
+    excludedCount: number;
+    /** Récits sans année, absents d'une évolution ou d'une période */
+    undatedCount: number;
+    undatedByType: Partial<Record<RecitType, number>> | null;
+    truncated: { unit: 'values' | 'recits'; shown: number; available: number } | null;
+    generatedAt: string;
+  };
+} & (
+  | { type: 'bars'; data: VizBarsData }
+  | { type: 'timeline'; data: VizTimelineData }
+  | { type: 'matrix' | 'sankey'; data: VizCrossedData }
+  | { type: 'bipartite'; data: VizBipartiteData }
+);
+
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -32,6 +108,9 @@ export interface ChatMessage {
   tokensOutput: number;
   model: string;
   modelLabel?: string;  // 'haiku' | 'sonnet+thinking' — uniquement sur les nouveaux messages
+  viz?: ChatViz | null;
+  /** Pourquoi la visualisation demandée n'a pas pu être produite */
+  vizNotice?: string | null;
   createdAt: string;
 }
 
@@ -59,6 +138,8 @@ export interface ChatResponse {
   modelLabel: string;  // 'haiku' | 'sonnet+thinking'
   tokens: { input: number; output: number };
   quota: QuotaInfo;
+  viz?: ChatViz | null;
+  vizNotice?: string | null;
 }
 
 export interface UsageStats {
@@ -191,6 +272,8 @@ export async function sendChatMessage(params: {
   message: string;
   contextType?: ChatContextType;
   contextItemId?: number | null;
+  /** Visualisation souhaitée ; null = réponse texte seule */
+  vizType?: VizType | null;
 }): Promise<ChatResponse> {
   const url = chatUrl({ action: 'chat' });
   return postJson<ChatResponse>(url, {
@@ -198,6 +281,7 @@ export async function sendChatMessage(params: {
     message: params.message,
     contextType: params.contextType ?? 'general',
     contextItemId: params.contextItemId ?? null,
+    vizType: params.vizType ?? null,
   });
 }
 

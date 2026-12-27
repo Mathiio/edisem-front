@@ -38,7 +38,10 @@ import {
   Tooltip,
 } from '@/theme/components';
 import { outlineButtonClass, outlineIconButtonClass } from '@/theme/components/button';
-import type { ChatContextType } from '@/services/CorpusChat';
+import type { ChatContextType, ChatViz, VizType } from '@/services/CorpusChat';
+import { ChatVizCard, ChatVizNotice } from '@/components/features/corpus-chat/viz/ChatVizCard';
+import { VizPicker } from '@/components/features/corpus-chat/viz/VizPicker';
+import { VIZ_BY_TYPE } from '@/components/features/corpus-chat/viz/vizCatalog';
 import type { IconSvgProps } from '@/types/ui';
 import { AlertModal } from '@/components/ui/AlertModal';
 import { ModalTitle } from '@/components/ui/ModalTitle';
@@ -591,12 +594,16 @@ function MessageBubble({
   stream = false,
   onStreamDone,
   modelLabel,
+  viz,
+  vizNotice,
 }: {
   role: 'user' | 'assistant';
   content: string;
   stream?: boolean;
   onStreamDone?: () => void;
   modelLabel?: string;
+  viz?: ChatViz | null;
+  vizNotice?: string | null;
 }) {
   const isUser = role === 'user';
 
@@ -659,22 +666,27 @@ function MessageBubble({
       <div className='mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-c2 border-2 border-c3 text-action'>
         <IconBot size={16} />
       </div>
-      <div className='min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-c2 border border-c3 px-4 py-3'>
-        {isDone && !stream ? (
-          /* Rendu markdown complet une fois l'animation terminée */
-          <MarkdownContent content={content} />
-        ) : (
-          /* Texte lisible (sans syntaxe markdown) + curseur */
-          <p className='prose-sm text-sm leading-relaxed text-c5 whitespace-pre-wrap'>
-            {markdownToPlainForStream(displayed)}
-            {stream && (
-              <span
-                className='ml-px inline-block h-[1em] w-[2px] translate-y-[2px] rounded-sm bg-action align-middle opacity-90 animate-pulse'
-              />
-            )}
-          </p>
-        )}
-        {isDone ? <AssistantModelFootnote modelLabel={modelLabel} /> : null}
+      <div className='flex min-w-0 flex-1 flex-col gap-3'>
+        <div className='rounded-2xl rounded-tl-sm bg-c2 border border-c3 px-4 py-3'>
+          {isDone && !stream ? (
+            /* Rendu markdown complet une fois l'animation terminée */
+            <MarkdownContent content={content} />
+          ) : (
+            /* Texte lisible (sans syntaxe markdown) + curseur */
+            <p className='prose-sm text-sm leading-relaxed text-c5 whitespace-pre-wrap'>
+              {markdownToPlainForStream(displayed)}
+              {stream && (
+                <span
+                  className='ml-px inline-block h-[1em] w-[2px] translate-y-[2px] rounded-sm bg-action align-middle opacity-90 animate-pulse'
+                />
+              )}
+            </p>
+          )}
+          {isDone ? <AssistantModelFootnote modelLabel={modelLabel} /> : null}
+        </div>
+        {/* Après l'animation du texte, pour ne pas déplacer le graphique pendant la lecture */}
+        {isDone && !stream && viz ? <ChatVizCard viz={viz} /> : null}
+        {isDone && !stream && vizNotice ? <ChatVizNotice message={vizNotice} /> : null}
       </div>
     </div>
   );
@@ -682,13 +694,15 @@ function MessageBubble({
 
 // ─── Suggestions de démarrage ─────────────────────────────────────────────────
 
-const SUGGESTIONS: { label: string; prompt: string; ctx: ChatContextType }[] = [
+const SUGGESTIONS: { label: string; prompt: string; ctx: ChatContextType; viz?: VizType }[] = [
   { label: 'Vue d\'ensemble du corpus', prompt: 'Donne-moi une vue d\'ensemble du corpus EdiSem : quels types de récits, combien d\'items, et les grandes tendances des imaginaires de l\'IA.', ctx: 'corpus' },
   { label: 'Figures d\'IA dominantes', prompt: 'Quelles sont les figures de l\'IA les plus représentées dans le corpus ? Donne-moi des exemples de récits pour chaque figure dominante.', ctx: 'corpus' },
   { label: 'Enjeux et risques', prompt: 'Quels enjeux et risques liés à l\'IA sont les plus fréquemment cités dans le corpus ? Y a-t-il des différences selon les types de récits ?', ctx: 'corpus' },
   { label: 'Couverture des questions guide', prompt: 'Quelles questions guide sont les mieux couvertes par le corpus ? Et lesquelles semblent peu ou pas abordées ?', ctx: 'corpus' },
   { label: 'Récits citoyens', prompt: 'Décris les caractéristiques principales des récits citoyens dans le corpus. Quels imaginaires de l\'IA y sont mis en avant ?', ctx: 'general' },
   { label: 'Récits scientifiques', prompt: 'Comment les récits scientifiques représentent-ils l\'IA ? Comparaison avec les récits médiatiques.', ctx: 'general' },
+  { label: 'Promesses et risques croisés', prompt: 'Quelles promesses de l\'IA apparaissent avec quels risques dans les récits ?', ctx: 'general', viz: 'matrix' },
+  { label: 'Enjeux par type de récit', prompt: 'Quels enjeux portent les différents types de récits ?', ctx: 'general', viz: 'sankey' },
 ];
 
 // ─── Sidebar — liste des conversations ────────────────────────────────────────
@@ -1063,6 +1077,7 @@ function SidebarQuotaFooter({ quota }: { quota: ChatQuota }) {
 export function CorpusChatPage() {
   const chat = useCorpusChat();
   const [input, setInput] = useState('');
+  const [vizType, setVizType] = useState<VizType | null>(null);
   const [contextType] = useState<ChatContextType>('general');
   const [renameTarget, setRenameTarget] = useState<ConversationRef | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ConversationRef | null>(null);
@@ -1150,8 +1165,8 @@ export function CorpusChatPage() {
     const msg = input.trim();
     if (!msg || chat.isSending) return;
     setInput('');
-    await chat.sendMessage({ message: msg, contextType });
-  }, [input, chat, contextType]);
+    await chat.sendMessage({ message: msg, contextType, vizType });
+  }, [input, chat, contextType, vizType]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -1166,11 +1181,12 @@ export function CorpusChatPage() {
     }
   };
 
-  const handleSuggestion = async (prompt: string, ctx: ChatContextType) => {
+  const handleSuggestion = async (prompt: string, ctx: ChatContextType, viz: VizType | null) => {
     if (chat.isSending) return;
     chat.newConversation();
     setInput('');
-    await chat.sendMessage({ message: prompt, contextType: ctx });
+    setVizType(viz);
+    await chat.sendMessage({ message: prompt, contextType: ctx, vizType: viz });
   };
 
   const isEmptyThread = !chat.activeConversationId && chat.messages.length === 0;
@@ -1243,17 +1259,21 @@ export function CorpusChatPage() {
 
                 {/* Suggestions */}
                 <div className='grid max-w-2xl grid-cols-2 gap-2 w-full'>
-                  {SUGGESTIONS.map((s) => (
+                  {SUGGESTIONS.map((s) => {
+                    const VizIcon = s.viz ? VIZ_BY_TYPE[s.viz].icon : null;
+                    return (
                     <button
                       key={s.prompt}
                       type='button'
                       disabled={chat.isSending}
-                      onClick={() => void handleSuggestion(s.prompt, s.ctx)}
+                      onClick={() => void handleSuggestion(s.prompt, s.ctx, s.viz ?? null)}
                       className={`${outlineButtonClass} h-auto min-h-11 w-full !justify-start py-3 text-sm disabled:opacity-50 disabled:cursor-not-allowed`}
                     >
+                      {VizIcon && <VizIcon size={16} className='shrink-0 text-datavisBlue' aria-hidden />}
                       <span className='text-left leading-snug text-c6'>{s.label}</span>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -1269,6 +1289,8 @@ export function CorpusChatPage() {
                     stream={i === chat.streamMessageIndex}
                     onStreamDone={chat.clearStreamAnimation}
                     modelLabel={msg.modelLabel}
+                    viz={msg.viz}
+                    vizNotice={msg.vizNotice}
                   />
                 ))}
 
@@ -1306,6 +1328,9 @@ export function CorpusChatPage() {
 
           {/* Input */}
           <div className={`shrink-0 px-6 pt-5 ${CHAT_AREA_BOTTOM_PAD}`}>
+            <div className='mx-auto mb-2 max-w-3xl'>
+              <VizPicker value={vizType} onChange={setVizType} isDisabled={chat.isSending} />
+            </div>
             <div className='mx-auto flex max-w-3xl items-end gap-2'>
               <Textarea
                 ref={textareaRef}
